@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int         @id @default(autoincrement())
+  username     String      @unique
+  passwordHash String
+  fullName     String
+  role         String      @default("input")
+  createdAt    DateTime    @default(now())
+  invite       InviteCode?
+}
+
+model InviteCode {
+  id        Int       @id @default(autoincrement())
+  code      String    @unique
+  label     String    @default("")
+  usedById  Int?      @unique
+  usedBy    User?     @relation(fields: [usedById], references: [id])
+  createdAt DateTime  @default(now())
+  usedAt    DateTime?
+}
+
+model BbcAccount {
+  id           Int      @id @default(autoincrement())
+  account      String
+  serverCode   Int
+  dbValues     Float[]
+  currentVg    Float    @default(0)
+  vgNextUpdate Float    @default(0)
+  devId        String   @default("")
+  email        String   @default("")
+  version      Int      @default(1)
+  createdById  Int?
+  updatedById  Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Product {
+  id         Int         @id @default(autoincrement())
+  code       String      @unique
+  name       String
+  bbcQty     Int
+  price      Int
+  isActive   Boolean     @default(true)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  orderItems OrderItem[]
+}
+
+model Counter {
+  key   String @id
+  value Int    @default(0)
+}
+
+model Order {
+  id            Int         @id @default(autoincrement())
+  orderNo       String      @unique
+  customerName  String
+  gameId        String      @default("")
+  city          String      @default("")
+  paymentMethod String      @default("")
+  status        String      @default("Baru")
+  total         Int         @default(0)
+  createdById   Int?
+  createdAt     DateTime    @default(now())
+  completedAt   DateTime?
+  items         OrderItem[]
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId Int
+  product   Product @relation(fields: [productId], references: [id])
+  qty       Int
+  unitPrice Int
+  subtotal  Int
+}

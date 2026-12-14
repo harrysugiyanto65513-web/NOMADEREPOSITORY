@@ -1,0 +1,44 @@
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+body { font-family: Helvetica, Arial, sans-serif; font-size: 12pt; line-height: 1.5; }
+h1 { font-size: 18pt; border-bottom: 2px solid #333; }
+h2 { font-size: 14pt; margin-top: 18px; }
+pre { background: #f2f2f2; padding: 8px; font-size: 10pt; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Ringkasan Kode Undangan NOMADEN ERP</h1>
+
+<h2>0. Isi variabel TOKEN (jika kosong atau sudah habis, berlaku 12 jam)</h2>
+<pre>TOKEN=$(curl -s -X POST http://localhost:3000/auth/login -H "Content-Type: application/json" \
+  -d '{"username":"0","password":"0"}' | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')</pre>
+
+<h2>1. Membuat kode undangan</h2>
+<pre>curl -X POST http://localhost:3000/auth/invites -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" -d '{"label":"Nama pembeli"}'</pre>
+<p>Hasil: kode acak, misalnya NMD-4A9B21EF. Kode hanya bisa dipakai sekali.</p>
+
+<h2>2. Mengecek kode undangan</h2>
+<pre>curl http://localhost:3000/auth/invites -H "Authorization: Bearer $TOKEN"</pre>
+<p>usedBy null = belum dipakai. usedBy berisi username = sudah dipakai.</p>
+<pre>psql -U postgres -h localhost -d nomaden_erp -c 'SELECT code, label, "usedById", "usedAt" FROM "InviteCode";'</pre>
+
+<h2>3. Menghapus kode undangan</h2>
+<p>Satu kode:</p>
+<pre>psql -U postgres -h localhost -d nomaden_erp -c 'DELETE FROM "InviteCode" WHERE code='"'"'NMD-XXXXXXXX'"'"';'</pre>
+<p>Semua kode yang belum dipakai:</p>
+<pre>psql -U postgres -h localhost -d nomaden_erp -c 'DELETE FROM "InviteCode" WHERE "usedById" IS NULL;'</pre>
+<p>Semua kode termasuk yang sudah dipakai:</p>
+<pre>psql -U postgres -h localhost -d nomaden_erp -c 'DELETE FROM "InviteCode";'</pre>
+
+<h2>4. Token login (JWT)</h2>
+<ul>
+<li>Tidak disimpan di server, berhenti otomatis setelah 12 jam.</li>
+<li>Hapus semua token sekaligus: ganti JWT_SECRET di .env lalu restart server.</li>
+<li>Hapus token di Terminal: unset TOKEN</li>
+<li>Hapus token di HP: Settings, Apps, NOMADEN_ERP, Storage, Clear data.</li>
+</ul>
+</body>
+</html>
