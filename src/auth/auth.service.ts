@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { randomBytes } from 'crypto';
@@ -15,11 +15,13 @@ export interface RegisterInput {
 export class AuthService {
   constructor(private prisma: PrismaService, private jwt: JwtService) {}
 
-  async login(username: string, password: string) {
+  async login(username: string, password: string, ip = '') {
     const user = await this.prisma.user.findUnique({ where: { username } });
     if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+      await this.logLogin(user?.id ?? null, String(username ?? '').slice(0, 100), false, ip);
       throw new UnauthorizedException('Username atau password salah');
     }
+    await this.logLogin(user.id, user.username, true, ip);
     const accessToken = await this.jwt.signAsync({ sub: user.id, role: user.role });
     return {
       accessToken,
@@ -83,5 +85,64 @@ export class AuthService {
       usedBy: r.usedBy?.username ?? null,
       usedAt: r.usedAt,
     }));
+  }
+
+  private async logLogin(userId: number | null, username: string, success: boolean, ip: string) {
+    try {
+      await this.prisma.loginLog.create({ data: { userId, username, success, ip } });
+    } catch {
+      // pencatatan tidak boleh menggagalkan login
+    }
+  }
+
+  async listUsers(role: string) {
+    if (role !== 'admin') throw new ForbiddenException('Hanya admin');
+    const [users, lastLogins] = await Promise.all([
+      this.prisma.user.findMany({
+        orderBy: { id: 'asc' },
+        include: { invite: { select: { code: true } } },
+      }),
+      this.prisma.loginLog.groupBy({
+        by: ['userId'],
+        where: { success: true, userId: { not: null } },
+        _max: { createdAt: true },
+      }),
+    ]);
+    const last = new Map(lastLogins.map((l) => [l.userId, l._max.createdAt]));
+    return users.map((u) => ({
+      id: u.id,
+      username: u.username,
+      fullName: u.fullName,
+      role: u.role,
+      createdAt: u.createdAt,
+      inviteCode: u.invite?.code ?? null,
+      lastLoginAt: last.get(u.id) ?? null,
+    }));
+  }
+
+  async listLogins(role: string, limit = 100) {
+    if (role !== 'admin') throw new ForbiddenException('Hanya admin');
+    const take = Math.min(Math.max(Number(limit) || 100, 1), 500);
+    const rows = await this.prisma.loginLog.findMany({ orderBy: { id: 'desc' }, take });
+    return rows.map((r) => ({
+      id: r.id,
+      username: r.username,
+      success: r.success,
+      ip: r.ip,
+      createdAt: r.createdAt,
+    }));
+  }
+
+  async deleteUser(role: string, requesterId: number, id: number) {
+    if (role !== 'admin') throw new ForbiddenException('Hanya admin');
+    if (id === requesterId) throw new BadRequestException('Tidak bisa menghapus akun sendiri');
+    const target = await this.prisma.user.findUnique({ where: { id } });
+    if (!target) throw new NotFoundException('User tidak ditemukan');
+    if (target.role === 'admin') {
+      const admins = await this.prisma.user.count({ where: { role: 'admin' } });
+      if (admins <= 1) throw new BadRequestException('Admin terakhir tidak bisa dihapus');
+    }
+    await this.prisma.user.delete({ where: { id } });
+    return { id, username: target.username };
   }
 }

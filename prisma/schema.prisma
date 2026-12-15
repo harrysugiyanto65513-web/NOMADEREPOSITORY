@@ -17,6 +17,17 @@ model User {
   invite       InviteCode?
 }
 
+model LoginLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  username  String
+  success   Boolean
+  ip        String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
 model InviteCode {
   id        Int       @id @default(autoincrement())
   code      String    @unique
