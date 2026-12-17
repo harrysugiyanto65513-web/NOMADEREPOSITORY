@@ -14,6 +14,7 @@ export interface AccountInput {
   vgNextUpdate?: number;
   devId: string;
   email: string;
+  keterangan?: string;
   version?: number;
 }
 
@@ -37,6 +38,7 @@ function toDto(row: BbcAccount) {
     vgNextUpdate: row.vgNextUpdate,
     devId: row.devId,
     email: row.email,
+    keterangan: row.keterangan,
     version: row.version,
   };
 }
@@ -64,6 +66,7 @@ export class AccountsService {
         vgNextUpdate: dto.currentVg + VNU_OFFSET,
         devId: dto.devId?.trim() ?? '',
         email: dto.email?.trim() ?? '',
+        keterangan: dto.keterangan?.trim() ?? '',
         createdById: userId,
         updatedById: userId,
       },
@@ -85,6 +88,7 @@ export class AccountsService {
         vgNextUpdate: dto.currentVg + VNU_OFFSET,
         devId: dto.devId?.trim() ?? '',
         email: dto.email?.trim() ?? '',
+        keterangan: dto.keterangan?.trim() ?? '',
         version: { increment: 1 },
         updatedById: userId,
       },
