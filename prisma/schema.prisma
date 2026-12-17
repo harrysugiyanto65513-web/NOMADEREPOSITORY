@@ -37,10 +37,11 @@ model InviteCode {
   createdAt DateTime  @default(now())
   usedAt    DateTime?
 }
-
 model BbcAccount {
   id           Int      @id @default(autoincrement())
   account      String
+  mode         String   @default("off")
+  keterangan   String   @default("")
   serverCode   Int
   dbValues     Float[]
   currentVg    Float    @default(0)
