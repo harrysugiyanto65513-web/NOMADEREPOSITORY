@@ -47,6 +47,7 @@ model BbcAccount {
   vgNextUpdate Float    @default(0)
   devId        String   @default("")
   email        String   @default("")
+  keterangan   String   @default("")
   version      Int      @default(1)
   createdById  Int?
   updatedById  Int?
