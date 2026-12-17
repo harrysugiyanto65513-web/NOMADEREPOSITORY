@@ -1,0 +1,1 @@
+ALTER TABLE "BbcAccount" ADD COLUMN "keterangan" TEXT NOT NULL DEFAULT '';
