@@ -9,8 +9,14 @@ export class AccountsController {
   constructor(private accounts: AccountsService) {}
 
   @Get()
-  list(@Query('server') server?: string) {
-    return this.accounts.list(server ? Number(server) : undefined);
+  list(
+    @Query('server') server?: string,
+    @Query('mode') mode?: string,
+  ) {
+    return this.accounts.list(
+      server ? Number(server) : undefined,
+      mode,
+    );
   }
 
   @Post()
