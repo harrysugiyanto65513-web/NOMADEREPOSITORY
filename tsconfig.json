@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "module": "commonjs",
+    "module": "Node16",
     "target": "ES2021",
     "outDir": "./dist",
     "rootDir": "./src",
@@ -10,8 +10,15 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "incremental": false,
-    "moduleResolution": "node"
+    "moduleResolution": "Node16",
+    "ignoreDeprecations": "6.0"
   },
-  "include": ["src/**/*.ts"],
-  "exclude": ["node_modules", "dist", "test"]
+  "include": [
+    "src/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "test"
+  ]
 }

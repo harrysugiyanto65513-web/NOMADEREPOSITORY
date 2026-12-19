@@ -1,0 +1,11 @@
+ALTER TABLE "Order"
+ADD COLUMN "orderDate" TIMESTAMP(3);
+
+UPDATE "Order"
+SET "orderDate" = COALESCE("completedAt", "createdAt");
+
+ALTER TABLE "Order"
+ALTER COLUMN "orderDate" SET NOT NULL;
+
+ALTER TABLE "Order"
+ALTER COLUMN "orderDate" SET DEFAULT CURRENT_TIMESTAMP;

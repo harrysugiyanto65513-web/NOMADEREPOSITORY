@@ -81,6 +81,7 @@ model Order {
   paymentMethod String      @default("")
   status        String      @default("Baru")
   total         Int         @default(0)
+  orderDate     DateTime    @default(now())
   createdById   Int?
   createdAt     DateTime    @default(now())
   completedAt   DateTime?
