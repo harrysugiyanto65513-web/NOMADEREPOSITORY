@@ -100,6 +100,66 @@ function priceItems(
 }
 
 // Membaca field dari format form WA.
+
+// Membaca tanggal dari pesan WhatsApp dan mengubahnya menjadi YYYY-MM-DD.
+function normalizeWhatsAppOrderDate(text: string): string | null {
+  const months: Record<string, number> = {
+    jan: 1, januari: 1, feb: 2, februari: 2,
+    mar: 3, maret: 3, apr: 4, april: 4,
+    mei: 5, jun: 6, juni: 6, jul: 7, juli: 7,
+    agu: 8, agustus: 8, sep: 9, september: 9,
+    okt: 10, oktober: 10, nov: 11, november: 11,
+    des: 12, desember: 12,
+  };
+
+  const currentYear = Number(
+    new Intl.DateTimeFormat('en', {
+      timeZone: 'Asia/Jakarta',
+      year: 'numeric',
+    }).format(new Date()),
+  );
+
+  const candidates = [
+    { regex: /\b(\d{4})-(\d{1,2})-(\d{1,2})\b/, type: 'iso' },
+    { regex: /\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/, type: 'numeric' },
+    { regex: /\b(\d{1,2})\s+(jan(?:uari)?|feb(?:ruari)?|mar(?:et)?|apr(?:il)?|mei|jun(?:i)?|jul(?:i)?|agu(?:stus)?|sep(?:tember)?|okt(?:ober)?|nov(?:ember)?|des(?:ember)?)\.?\s*(\d{4})?\b/i, type: 'text' },
+  ];
+
+  for (const candidate of candidates) {
+    const match = text.match(candidate.regex);
+    if (!match) continue;
+
+    let year: number;
+    let month: number;
+    let day: number;
+
+    if (candidate.type === 'iso') {
+      year = Number(match[1]);
+      month = Number(match[2]);
+      day = Number(match[3]);
+    } else if (candidate.type === 'numeric') {
+      day = Number(match[1]);
+      month = Number(match[2]);
+      year = Number(match[3]);
+    } else {
+      day = Number(match[1]);
+      month = months[match[2].toLowerCase()];
+      year = match[3] ? Number(match[3]) : currentYear;
+    }
+
+    const date = new Date(Date.UTC(year, month - 1, day));
+    if (
+      date.getUTCFullYear() !== year ||
+      date.getUTCMonth() !== month - 1 ||
+      date.getUTCDate() !== day
+    ) continue;
+
+    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  }
+
+  return null;
+}
+
 function extractFormFields(text: string) {
   const pick = (label: string) => {
     const re = new RegExp(
@@ -111,6 +171,7 @@ function extractFormFields(text: string) {
   };
 
   return {
+    orderDate: normalizeWhatsAppOrderDate(text),
     gameId: pick('ID'),
     customerName: pick('NICK'),
     paymentMethod: pick('METODE PEMBAYARAN'),
@@ -570,6 +631,7 @@ export class OrdersService {
       city: String(parsed.city ?? '').trim(),
       paymentMethod:
         form.paymentMethod || String(parsed.paymentMethod ?? '').trim(),
+      orderDate: form.orderDate,
       items,
       notes: String(parsed.notes ?? ''),
       warnings,
