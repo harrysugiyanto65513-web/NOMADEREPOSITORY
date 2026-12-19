@@ -101,15 +101,19 @@ function priceItems(
 
 // Membaca field dari format form WA.
 function extractFormFields(text: string) {
-  const pick = (re: RegExp) => {
+  const pick = (label: string) => {
+    const re = new RegExp(
+      '^\\s*\\*?\\s*' + label + '\\s*\\*?\\s*:\\s*(.+?)\\s*$',
+      'im',
+    );
     const m = text.match(re);
     return m ? m[1].trim() : '';
   };
 
   return {
-    gameId: pick(/^\s*ID\s*:\s*(.+?)\s*$/im),
-    customerName: pick(/^\s*NICK\s*:\s*(.+?)\s*$/im),
-    paymentMethod: pick(/^\s*METODE PEMBAYARAN\s*:\s*(.+?)\s*$/im),
+    gameId: pick('ID'),
+    customerName: pick('NICK'),
+    paymentMethod: pick('METODE PEMBAYARAN'),
   };
 }
 
@@ -461,12 +465,6 @@ export class OrdersService {
   async parse(text: string) {
     const apiKey = process.env.GEMINI_API_KEY;
 
-    if (!apiKey) {
-      throw new InternalServerErrorException(
-        'GEMINI_API_KEY belum diisi di .env',
-      );
-    }
-
     if (!text?.trim()) {
       throw new BadRequestException('Teks pesanan kosong');
     }
@@ -500,44 +498,67 @@ export class OrdersService {
 
     const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
     const url =
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+      'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent';
 
-    const data: any = await this.callGemini(url, apiKey, {
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.1,
-        maxOutputTokens: 800,
-        responseMimeType: 'application/json',
-      },
-    });
-
-    const raw: string =
-      data.candidates?.[0]?.content?.parts
-        ?.map((p: any) => p.text)
-        .join('') ?? '';
-
-    let parsed: any;
-
-    try {
-      parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
-    } catch {
-      throw new BadRequestException(
-        'AI tidak membalas JSON yang valid, coba lagi',
-      );
-    }
-
-    const validIds = new Set(products.map((p) => p.id));
     const warnings: string[] = [];
+    let parsed: any = {};
+
+    if (apiKey) {
+      try {
+        const data: any = await this.callGemini(url, apiKey, {
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.1,
+            maxOutputTokens: 800,
+            responseMimeType: 'application/json',
+          },
+        });
+
+        const raw: string =
+          data.candidates?.[0]?.content?.parts
+            ?.map((p: any) => p.text)
+            .join('') ?? '';
+
+        parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+      } catch {
+        warnings.push('AI gagal membaca data tambahan; data utama tetap diproses.');
+      }
+    } else {
+      warnings.push('GEMINI_API_KEY tidak tersedia; data utama tetap diproses.');
+    }
     const items: { productId: number; qty: number }[] = [];
 
-    for (const item of Array.isArray(parsed.items) ? parsed.items : []) {
-      const productId = Number(item.productId);
-      const qty = Math.floor(Number(item.qty));
+    const bbcMatch = text.match(/^\s*\*?\s*JUMLAH BBC\s*\*?\s*:\s*([\w.]+)\s*$/im);
 
-      if (validIds.has(productId) && qty > 0) {
-        items.push({ productId, qty });
+    if (bbcMatch) {
+      const bbcInput = bbcMatch[1].trim().toUpperCase();
+      const matchedProducts = products.filter((p) => {
+        const code = String(p.code).trim().toUpperCase();
+        const numericBbc = Number(bbcInput.replace(/K$/, "")) *
+          (bbcInput.endsWith("K") ? 1000 : 1);
+
+        return code === bbcInput || p.bbcQty === numericBbc;
+      });
+
+      if (matchedProducts.length === 1) {
+        items.push({ productId: matchedProducts[0].id, qty: 1 });
+      } else if (matchedProducts.length === 0) {
+        throw new BadRequestException(`Produk BBC dengan kode/nilai ${bbcInput} tidak ditemukan`);
       } else {
-        warnings.push(`Item dilewati: ${JSON.stringify(item)}`);
+        throw new BadRequestException(`Kode/nilai BBC ${bbcInput} cocok dengan lebih dari satu produk`);
+      }
+    } else {
+      const validIds = new Set(products.map((p) => p.id));
+
+      for (const item of Array.isArray(parsed.items) ? parsed.items : []) {
+        const productId = Number(item.productId);
+        const qty = Math.floor(Number(item.qty));
+
+        if (validIds.has(productId) && qty > 0) {
+          items.push({ productId, qty });
+        } else {
+          warnings.push(`Item dilewati: ${JSON.stringify(item)}`);
+        }
       }
     }
 
