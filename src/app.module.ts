@@ -5,8 +5,9 @@ import { AccountsModule } from './accounts/accounts.module';
 import { AiModule } from './ai/ai.module';
 import { ProductsModule } from './products/products.module';
 import { OrdersModule } from './orders/orders.module';
+import { ForecastingModule } from './forecasting/forecasting.module';
 
 @Module({
-  imports: [PrismaModule, AuthModule, AccountsModule, AiModule, ProductsModule, OrdersModule],
+  imports: [PrismaModule, AuthModule, AccountsModule, AiModule, ProductsModule, OrdersModule, ForecastingModule],
 })
 export class AppModule {}
