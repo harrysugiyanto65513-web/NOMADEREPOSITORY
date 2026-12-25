@@ -46,7 +46,14 @@ Do not create a Railway PostgreSQL service for this setup; Supabase is the selec
 3. Open `https://YOUR-RAILWAY-DOMAIN/admin/`.
 4. Confirm the login page loads.
 
-The dashboard login uses the existing NOMADEN `User` table. Before first use, create or promote an administrator account using a secure, controlled database procedure. Do not expose a public admin-registration endpoint.
+The dashboard login uses the NOMADEN `User` table created by the existing Prisma migrations. After the first Railway deploy completes migrations, create the first administrator from a trusted local checkout:
+
+1. Run `npm ci`.
+2. Copy `.env.example` to `.env` and fill in the Supabase `DATABASE_URL` and a strong `JWT_SECRET`.
+3. Run `node prisma/create-admin.mjs`; it prompts for username, full name, and password and stores only a bcrypt hash.
+4. Remove the local `.env` file when finished.
+
+Do not run `npx prisma db seed`: the legacy seed has been disabled to prevent a predictable default admin password. Do not expose a public admin-registration endpoint.
 
 ## 4. Cloudflare later
 
