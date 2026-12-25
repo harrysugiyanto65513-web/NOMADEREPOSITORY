@@ -1,3 +1,4 @@
+import 'dotenv/config';
 // Membuat SATU akun admin baru. Tidak mengubah/menghapus user lain.
 // Jalankan di server: node prisma/create-admin.mjs  (DATABASE_URL dari environment)
 import pkg from '@prisma/client';
