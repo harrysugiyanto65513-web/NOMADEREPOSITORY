@@ -23,15 +23,25 @@ export class LicenseService {
     if (role !== 'admin') throw new ForbiddenException('Hanya admin');
   }
 
-  private async getActiveLicense(token: string) {
-    if (!token?.trim()) throw new UnauthorizedException('Token wajib diisi');
+  private async getActiveLicense(token: string, meta: RequestMeta = {}, event = 'LICENSE_CHECK') {
+    if (!token?.trim()) {
+      await this.writeLog({ event, success: false, message: 'Token tidak dikirim' }, meta);
+      throw new UnauthorizedException('Token wajib diisi');
+    }
     const license = await this.prisma.license.findUnique({
       where: { tokenHash: this.hashToken(token) },
       include: { device: true },
     });
-    if (!license) throw new UnauthorizedException('Token tidak valid');
-    if (license.status !== 'ACTIVE') throw new UnauthorizedException('Token sudah dicabut');
+    if (!license) {
+      await this.writeLog({ event, success: false, message: 'Token tidak ditemukan' }, meta);
+      throw new UnauthorizedException('Token tidak valid');
+    }
+    if (license.status !== 'ACTIVE') {
+      await this.writeLog({ licenseId: license.id, event, success: false, message: 'Token sudah dicabut' }, meta);
+      throw new UnauthorizedException('Token sudah dicabut');
+    }
     if (license.expiresAt && license.expiresAt.getTime() <= Date.now()) {
+      await this.writeLog({ licenseId: license.id, event, success: false, message: 'Token sudah kedaluwarsa' }, meta);
       throw new UnauthorizedException('Token sudah kedaluwarsa');
     }
     return license;
@@ -181,7 +191,7 @@ export class LicenseService {
     input: { token: string; publicKey: string; deviceLabel?: string },
     meta: RequestMeta,
   ) {
-    const license = await this.getActiveLicense(input.token);
+    const license = await this.getActiveLicense(input.token, meta, 'ACTIVATE');
     if (license.device) {
       await this.writeLog(
         { licenseId: license.id, event: 'ACTIVATE', success: false, message: 'Token sudah terikat ke perangkat lain' },
@@ -213,7 +223,7 @@ export class LicenseService {
   }
 
   async createChallenge(token: string, meta: RequestMeta) {
-    const license = await this.getActiveLicense(token);
+    const license = await this.getActiveLicense(token, meta, 'CHALLENGE');
     if (!license.device) {
       throw new UnauthorizedException('Token belum diaktivasi pada perangkat');
     }
@@ -237,7 +247,7 @@ export class LicenseService {
     input: { token: string; challengeId: string; signature: string },
     meta: RequestMeta,
   ) {
-    const license = await this.getActiveLicense(input.token);
+    const license = await this.getActiveLicense(input.token, meta, 'VERIFY');
     const device = license.device;
     if (!device) throw new UnauthorizedException('Perangkat belum terikat');
 
