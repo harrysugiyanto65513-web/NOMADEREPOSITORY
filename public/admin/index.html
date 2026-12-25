@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>NOMADEN License Manager</title>
+  <link rel="stylesheet" href="/admin/style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">N</span><div><strong>NOMADEN</strong><small>LICENSE CONTROL CENTER</small></div></div>
+      <button id="logoutBtn" class="button button-quiet hidden">Keluar</button>
+    </header>
+
+    <section id="loginPanel" class="login-panel panel">
+      <p class="eyebrow">ADMIN ACCESS</p>
+      <h1>Masuk ke dashboard</h1>
+      <p class="muted">Gunakan akun admin NOMADEN yang sudah terdaftar.</p>
+      <form id="loginForm" class="form-stack">
+        <label>Username<input id="username" autocomplete="username" required></label>
+        <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+        <button class="button button-primary" type="submit">Masuk</button>
+        <p id="loginError" class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="dashboard" class="hidden">
+      <div class="page-heading"><div><p class="eyebrow">OVERVIEW</p><h1>License dashboard</h1><p class="muted">Kelola token, perangkat, dan aktivitas validasi.</p></div><button id="refreshBtn" class="button button-quiet">↻ Refresh</button></div>
+      <div class="stats">
+        <article class="stat panel"><span>Total token</span><strong id="totalCount">0</strong></article>
+        <article class="stat panel"><span>Aktif</span><strong id="activeCount">0</strong></article>
+        <article class="stat panel"><span>Perangkat terikat</span><strong id="boundCount">0</strong></article>
+        <article class="stat panel"><span>Dicabut / expired</span><strong id="inactiveCount">0</strong></article>
+      </div>
+
+      <section class="panel section">
+        <div class="section-heading"><div><p class="eyebrow">LICENSES</p><h2>Buat token baru</h2></div></div>
+        <form id="createForm" class="create-form">
+          <label>Label pengguna<input id="licenseLabel" maxlength="120" placeholder="Contoh: User Bandung"></label>
+          <label>Kedaluwarsa (opsional)<input id="expiresAt" type="datetime-local"></label>
+          <button class="button button-primary" type="submit">＋ Buat token</button>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>Token</th><th>Label</th><th>Status</th><th>Perangkat</th><th>Kedaluwarsa</th><th>Aksi</th></tr></thead><tbody id="licenseRows"><tr><td colspan="6" class="empty">Memuat data...</td></tr></tbody></table></div>
+      </section>
+
+      <section class="panel section">
+        <div class="section-heading"><div><p class="eyebrow">AUDIT TRAIL</p><h2>Aktivitas terbaru</h2></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Event</th><th>Hasil</th><th>IP</th><th>Detail</th></tr></thead><tbody id="logRows"><tr><td colspan="5" class="empty">Memuat log...</td></tr></tbody></table></div>
+      </section>
+      <p id="dashboardError" class="error" role="alert"></p>
+    </section>
+  </main>
+
+  <dialog id="tokenDialog" class="token-dialog">
+    <p class="eyebrow">TOKEN CREATED</p><h2>Salin token sekarang</h2>
+    <p class="muted">Token lengkap hanya ditampilkan sekali. Setelah menutup jendela ini, server hanya menyimpan hash token.</p>
+    <code id="newToken"></code>
+    <div class="dialog-actions"><button id="copyTokenBtn" class="button button-primary">Salin token</button><button id="closeTokenBtn" class="button button-quiet">Tutup</button></div>
+  </dialog>
+  <script src="/admin/app.js" defer></script>
+</body>
+</html>
