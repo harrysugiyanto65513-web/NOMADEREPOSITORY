@@ -37,6 +37,7 @@ model InviteCode {
   createdAt DateTime  @default(now())
   usedAt    DateTime?
 }
+
 model BbcAccount {
   id           Int      @id @default(autoincrement())
   account      String
@@ -73,7 +74,7 @@ model Counter {
 }
 
 model Order {
-  id            Int         @id @default(autoincrement())
+  id            Int         @id @default(cuid())
   orderNo       String      @unique
   customerName  String
   gameId        String      @default("")
@@ -97,4 +98,66 @@ model OrderItem {
   qty       Int
   unitPrice Int
   subtotal  Int
+}
+
+model License {
+  id          String             @id @default(cuid())
+  tokenHash   String             @unique
+  tokenSuffix String
+  label       String             @default("")
+  status      String             @default("ACTIVE")
+  expiresAt   DateTime?
+  createdAt   DateTime           @default(now())
+  revokedAt   DateTime?
+  device      LicenseDevice?
+  challenges  LicenseChallenge[]
+  logs        LicenseLog[]
+
+  @@index([status, expiresAt])
+  @@index([createdAt])
+}
+
+model LicenseDevice {
+  id          String   @id @default(cuid())
+  licenseId   String   @unique
+  publicKey   String   @db.Text
+  deviceLabel String   @default("")
+  boundAt     DateTime @default(now())
+  lastSeenAt  DateTime?
+  license     License  @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  challenges  LicenseChallenge[]
+  logs        LicenseLog[]
+
+  @@index([lastSeenAt])
+}
+
+model LicenseChallenge {
+  id         String        @id @default(cuid())
+  licenseId  String
+  deviceId   String
+  nonce      String        @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime      @default(now())
+  license    License       @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  device     LicenseDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt, consumedAt])
+}
+
+model LicenseLog {
+  id        String         @id @default(cuid())
+  licenseId String?
+  deviceId  String?
+  event     String
+  success   Boolean
+  ip        String         @default("")
+  userAgent String         @default("")
+  message   String         @default("")
+  createdAt DateTime       @default(now())
+  license   License?       @relation(fields: [licenseId], references: [id], onDelete: SetNull)
+  device    LicenseDevice? @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([licenseId, createdAt])
 }
